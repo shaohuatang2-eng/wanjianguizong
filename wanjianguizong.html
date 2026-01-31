@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>万剑归宗 - 御剑术</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Noto Serif SC', 'Microsoft YaHei', serif;
+        }
+
+        /* 背景纹理 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                repeating-linear-gradient(90deg, rgba(255,215,0,0.03) 0px, transparent 1px, transparent 40px),
+                repeating-linear-gradient(0deg, rgba(255,215,0,0.03) 0px, transparent 1px, transparent 40px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        #canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: none;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* 标题 */
+        #title {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            text-align: center;
+        }
+
+        #title h1 {
+            font-size: 48px;
+            font-weight: 900;
+            color: #d4af37;
+            text-shadow: 
+                0 0 20px rgba(212, 175, 55, 0.8),
+                0 0 40px rgba(212, 175, 55, 0.4),
+                2px 2px 4px rgba(0, 0, 0, 0.8);
+            letter-spacing: 8px;
+            margin-bottom: 5px;
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        #title .subtitle {
+            font-size: 14px;
+            color: #c9a961;
+            letter-spacing: 4px;
+            text-shadow: 0 0 10px rgba(201, 169, 97, 0.6);
+        }
+
+        /* 视频窗口 - 古典边框 */
+        #video {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            width: 220px;
+            height: 165px;
+            border: 3px solid #d4af37;
+            border-radius: 4px;
+            box-shadow: 
+                0 0 30px rgba(212, 175, 55, 0.5),
+                inset 0 0 20px rgba(0, 0, 0, 0.5);
+            transform: scaleX(-1);
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        #video::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: -8px;
+            right: -8px;
+            bottom: -8px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 6px;
+            pointer-events: none;
+        }
+
+        /* 信息面板 - 卷轴样式 */
+        #info {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            color: #d4af37;
+            font-size: 15px;
+            z-index: 10;
+            background: linear-gradient(135deg, rgba(26, 26, 46, 0.95), rgba(22, 33, 62, 0.95));
+            padding: 20px 25px;
+            border-radius: 8px;
+            border: 2px solid #d4af37;
+            box-shadow: 
+                0 0 30px rgba(212, 175, 55, 0.4),
+                inset 0 0 20px rgba(0, 0, 0, 0.3);
+            line-height: 2;
+            min-width: 200px;
+            backdrop-filter: blur(10px);
+        }
+
+        #info::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: -6px;
+            right: -6px;
+            bottom: -6px;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        #info .label {
+            color: #c9a961;
+            font-size: 13px;
+            display: inline-block;
+            min-width: 60px;
+        }
+
+        #info .value {
+            color: #ffd700;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+        }
+
+        #info .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #d4af37, transparent);
+            margin: 10px 0;
+        }
+
+        #info .tips {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(212, 175, 55, 0.3);
+            font-size: 13px;
+            color: #c9a961;
+            line-height: 1.8;
+            text-align: left;
+        }
+
+        #info .tips-title {
+            color: #d4af37;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        #info .tips div:not(.tips-title) {
+            text-align: left;
+            padding-left: 10px;
+        }
+
+        /* 加载界面 */
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #d4af37;
+            font-size: 24px;
+            text-align: center;
+            z-index: 100;
+            text-shadow: 0 0 20px rgba(212, 175, 55, 1);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 40px 60px;
+            border-radius: 12px;
+            border: 2px solid #d4af37;
+            box-shadow: 0 0 40px rgba(212, 175, 55, 0.6);
+        }
+
+        .spinner {
+            border: 4px solid rgba(212, 175, 55, 0.3);
+            border-top: 4px solid #d4af37;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 底部装饰 */
+        #decoration {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(212, 175, 55, 0.4);
+            font-size: 12px;
+            letter-spacing: 3px;
+            z-index: 10;
+            text-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+        }
+
+        /* 云纹装饰 */
+        .cloud-pattern {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.1;
+        }
+    </style>
+</head>
+<body>
+    <!-- 云纹背景装饰 -->
+    <svg class="cloud-pattern" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <pattern id="cloud" x="0" y="0" width="200" height="200" patternUnits="userSpaceOnUse">
+                <path d="M50,50 Q60,40 70,50 T90,50" stroke="#d4af37" fill="none" stroke-width="0.5" opacity="0.3"/>
+                <path d="M30,80 Q40,70 50,80 T70,80" stroke="#d4af37" fill="none" stroke-width="0.5" opacity="0.3"/>
+            </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#cloud)"/>
+    </svg>
+
+    <canvas id="canvas"></canvas>
+    
+    <!-- 标题 -->
+    <div id="title">
+        <h1>万剑归宗</h1>
+        <div class="subtitle">御 剑 术</div>
+    </div>
+    
+    <video id="video" autoplay playsinline muted></video>
+    
+    <!-- 信息面板 -->
+    <div id="info">
+        <div><span class="label">飞剑数量</span><span class="value" id="swordCount">0</span> 把</div>
+        <div><span class="label">当前状态</span><span class="value" id="gestureStatus">初始化中</span></div>
+        <div class="divider"></div>
+        <div class="tips">
+            <div class="tips-title">◆ 御剑诀 ◆</div>
+            <div>移动手掌 → 御剑跟随</div>
+            <div>握拳 → 万剑归宗</div>
+            <div>鼠标移动 → 备用控制</div>
+        </div>
+    </div>
+    
+    <div id="loading">
+        <div class="spinner"></div>
+        正在加载御剑术...<br>
+        <small style="font-size: 14px; opacity: 0.7;">首次加载需要片刻</small>
+    </div>
+    
+    <div id="decoration">
+        ◆ 天 地 玄 黄 · 宇 宙 洪 荒 ◆
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous" onerror="console.error('MediaPipe Hands 加载失败')"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous" onerror="console.error('MediaPipe Camera 加载失败')"></script>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const video = document.getElementById('video');
+        const loading = document.getElementById('loading');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // 飞剑类 - 中国古典剑造型（参考图片）
+        class Sword {
+            constructor(x, y, index, total) {
+                this.x = x;
+                this.y = y;
+                this.length = 35 + Math.random() * 10; // 缩小剑身
+                this.width = 2;
+                
+                // 球形分布参数 - 更分散
+                this.index = index;
+                this.total = total;
+                
+                // 使用球面坐标系分布飞剑，增加分散度
+                const phi = Math.acos(-1 + (2 * index) / total); // 极角
+                const theta = Math.sqrt(total * Math.PI) * phi; // 方位角
+                
+                this.phi = phi;
+                this.theta = theta;
+                this.radius = 250 + Math.random() * 100; // 增大球体半径，更分散
+                
+                this.rotation = 0;
+                
+                // 颜色 - 银白色剑身，金色装饰
+                this.hue = 200 + (index % 3) * 10; // 青蓝色调
+                this.alpha = 0.95;
+                
+                // 状态
+                this.mode = 'follow';
+                this.convergeProgress = 0;
+                
+                // 目标位置
+                this.targetX = x;
+                this.targetY = y;
+                
+                // 环绕参数（用于归宗）
+                this.orbitAngle = (index / total) * Math.PI * 2;
+                this.orbitSpeed = 0.015 + (index % 3) * 0.005;
+                this.baseRadius = 150 + (index % 3) * 80;
+                this.orbitRadius = this.baseRadius;
+                
+                // 旋转动画 - 更慢更自然
+                this.rotationSpeed = 0.005 + Math.random() * 0.005;
+            }
+
+            update(centerX, centerY, mode) {
+                this.mode = mode;
+
+                if (mode === 'converge') {
+                    // 握拳 - 螺旋收缩到手势位置
+                    this.convergeProgress = Math.min(1, this.convergeProgress + 0.03);
+                    this.orbitRadius = this.baseRadius * (1 - this.convergeProgress);
+                    this.orbitAngle += this.orbitSpeed * (1 + this.convergeProgress * 5);
+                    
+                    this.targetX = centerX + Math.cos(this.orbitAngle) * this.orbitRadius;
+                    this.targetY = centerY + Math.sin(this.orbitAngle) * this.orbitRadius;
+                    
+                    // 平滑移动
+                    this.x += (this.targetX - this.x) * 0.15;
+                    this.y += (this.targetY - this.y) * 0.15;
+                    
+                    const dx = centerX - this.x;
+                    const dy = centerY - this.y;
+                    this.rotation = Math.atan2(dy, dx);
+                    
+                } else {
+                    // 跟随模式 - 球形分布，跟随手势移动
+                    this.convergeProgress = Math.max(0, this.convergeProgress - 0.05);
+                    
+                    // 球体自转
+                    this.theta += this.rotationSpeed;
+                    
+                    // 计算球面上的3D坐标
+                    const sphereX = this.radius * Math.sin(this.phi) * Math.cos(this.theta);
+                    const sphereY = this.radius * Math.sin(this.phi) * Math.sin(this.theta);
+                    const sphereZ = this.radius * Math.cos(this.phi);
+                    
+                    // 投影到2D平面（简单透视）- 减弱透视效果
+                    const scale = 1 / (1 + sphereZ / 2000); // 更弱的透视
+                    this.targetX = centerX + sphereX * scale;
+                    this.targetY = centerY + sphereY * scale;
+                    
+                    // 平滑跟随 - 稍慢一点，更自然
+                    const followSpeed = 0.08;
+                    this.x += (this.targetX - this.x) * followSpeed;
+                    this.y += (this.targetY - this.y) * followSpeed;
+                    
+                    // 剑尖指向球心（手势中心）
+                    const dx = centerX - this.x;
+                    const dy = centerY - this.y;
+                    this.rotation = Math.atan2(dy, dx);
+                    
+                    // 根据深度调整透明度 - 更明显的层次
+                    this.alpha = 0.3 + (sphereZ + this.radius) / (this.radius * 2) * 0.7;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+
+                // 根据透明度调整光晕 - 缩小光晕
+                const glowIntensity = (1 + this.convergeProgress * 2) * this.alpha;
+                const glowSize = 15 * glowIntensity; // 缩小光晕
+                const glowGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, glowSize);
+                glowGradient.addColorStop(0, `rgba(200, 230, 255, ${0.3 * glowIntensity})`);
+                glowGradient.addColorStop(0.5, `rgba(150, 200, 255, ${0.15 * glowIntensity})`);
+                glowGradient.addColorStop(1, 'transparent');
+                ctx.fillStyle = glowGradient;
+                ctx.fillRect(-glowSize, -glowSize, glowSize * 2, glowSize * 2);
+
+                // 设置整体透明度
+                ctx.globalAlpha = this.alpha;
+
+                // 剑身 - 简化版，更小更精致
+                const bladeLength = this.length * 0.8;
+                const handleLength = this.length * 0.2;
+                
+                // 剑刃渐变 - 银白色
+                const bladeGradient = ctx.createLinearGradient(0, -this.width/2, 0, this.width/2);
+                bladeGradient.addColorStop(0, 'rgba(180, 200, 220, 0.8)');
+                bladeGradient.addColorStop(0.5, 'rgba(255, 255, 255, 1)');
+                bladeGradient.addColorStop(1, 'rgba(180, 200, 220, 0.8)');
+                
+                ctx.fillStyle = bladeGradient;
+                ctx.beginPath();
+                // 剑尖
+                ctx.moveTo(bladeLength, 0);
+                // 上刃
+                ctx.lineTo(bladeLength * 0.3, -this.width * 0.5);
+                ctx.lineTo(-handleLength * 0.2, -this.width * 0.6);
+                // 剑柄连接
+                ctx.lineTo(-handleLength * 0.3, -this.width * 0.4);
+                // 下刃
+                ctx.lineTo(-handleLength * 0.3, this.width * 0.4);
+                ctx.lineTo(-handleLength * 0.2, this.width * 0.6);
+                ctx.lineTo(bladeLength * 0.3, this.width * 0.5);
+                ctx.closePath();
+                ctx.fill();
+
+                // 剑刃中线 - 简化
+                ctx.strokeStyle = `rgba(220, 240, 255, ${0.9})`;
+                ctx.lineWidth = 0.5;
+                ctx.shadowBlur = 3;
+                ctx.shadowColor = 'rgba(200, 230, 255, 0.8)';
+                ctx.beginPath();
+                ctx.moveTo(-handleLength * 0.2, 0);
+                ctx.lineTo(bladeLength * 0.9, 0);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                // 剑格 - 简化的金色护手
+                ctx.fillStyle = 'rgba(212, 175, 55, 0.9)';
+                ctx.beginPath();
+                ctx.ellipse(-handleLength * 0.3, 0, 2, this.width * 1.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 剑柄 - 简化
+                ctx.fillStyle = 'rgba(120, 80, 50, 0.9)';
+                ctx.fillRect(-this.length, -this.width * 0.8, handleLength * 0.7, this.width * 1.6);
+
+                // 剑首 - 简化
+                ctx.fillStyle = 'rgba(212, 175, 55, 0.9)';
+                ctx.beginPath();
+                ctx.arc(-this.length, 0, this.width * 1, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.globalAlpha = 1;
+                ctx.restore();
+            }
+        }
+
+        // 粒子效果
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 3;
+                this.vy = (Math.random() - 0.5) * 3;
+                this.life = 1;
+                this.size = 2 + Math.random() * 2;
+                this.hue = 180 + Math.random() * 40;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= 0.02;
+            }
+
+            draw() {
+                ctx.fillStyle = `hsla(${this.hue}, 100%, 70%, ${this.life})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 游戏状态
+        let swords = [];
+        let particles = [];
+        let handX = canvas.width / 2;
+        let handY = canvas.height / 2;
+        let gestureMode = 'orbit';
+        let hands, camera;
+        let frameCount = 0;
+        let audioContext;
+        let lastGestureMode = 'orbit';
+
+        // 初始化飞剑 - 增加数量以形成更密集的圆环
+        function initSwords(count) {
+            swords = [];
+            for (let i = 0; i < count; i++) {
+                const angle = (i / count) * Math.PI * 2;
+                const layer = i % 3;
+                const radius = 150 + layer * 80;
+                const x = canvas.width / 2 + Math.cos(angle) * radius;
+                const y = canvas.height / 2 + Math.sin(angle) * radius;
+                swords.push(new Sword(x, y, i, count));
+            }
+        }
+
+        // 添加飞剑
+        function addSwords(count, x, y) {
+            const currentCount = swords.length;
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 100;
+                const sx = x + Math.cos(angle) * radius;
+                const sy = y + Math.sin(angle) * radius;
+                swords.push(new Sword(sx, sy, currentCount + i, currentCount + count));
+                
+                // 召唤特效
+                for (let j = 0; j < 3; j++) {
+                    particles.push(new Particle(sx, sy));
+                }
+            }
+        }
+
+        // 绘制背景 - 中国风
+        function drawBackground() {
+            // 深色渐变背景，产生拖尾效果
+            const bgGradient = ctx.createRadialGradient(
+                canvas.width / 2, canvas.height / 2, 0,
+                canvas.width / 2, canvas.height / 2, canvas.width / 2
+            );
+            bgGradient.addColorStop(0, 'rgba(22, 33, 62, 0.15)');
+            bgGradient.addColorStop(1, 'rgba(15, 20, 40, 0.15)');
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 星星 - 更亮更闪烁
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            for (let i = 0; i < 80; i++) {
+                const x = (i * 137.5) % canvas.width;
+                const y = (i * 197.3) % canvas.height;
+                const twinkle = Math.sin(Date.now() * 0.001 + i) * 0.5 + 0.5;
+                const size = 1 + twinkle * 1.5;
+                
+                ctx.globalAlpha = twinkle * 0.8;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 十字星芒
+                if (twinkle > 0.7) {
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${twinkle * 0.5})`;
+                    ctx.lineWidth = 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(x - 3, y);
+                    ctx.lineTo(x + 3, y);
+                    ctx.moveTo(x, y - 3);
+                    ctx.lineTo(x, y + 3);
+                    ctx.stroke();
+                }
+            }
+            ctx.globalAlpha = 1;
+            
+            // 流动的云纹效果
+            const time = Date.now() * 0.0001;
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 5; i++) {
+                const y = (i * 200 + time * 50) % canvas.height;
+                ctx.beginPath();
+                for (let x = 0; x < canvas.width; x += 20) {
+                    const wave = Math.sin(x * 0.01 + time + i) * 10;
+                    if (x === 0) {
+                        ctx.moveTo(x, y + wave);
+                    } else {
+                        ctx.lineTo(x, y + wave);
+                    }
+                }
+                ctx.stroke();
+            }
+        }
+
+        // 绘制手部光环
+        function drawHandGlow(x, y) {
+            const pulse = Math.sin(Date.now() * 0.003) * 0.3 + 0.7;
+            
+            // 计算所有剑的平均收缩进度
+            let avgProgress = 0;
+            swords.forEach(s => avgProgress += s.convergeProgress);
+            avgProgress /= swords.length;
+            
+            // 内圈光晕 - 随着收缩变强
+            const glowRadius = 80 * pulse * (1 + avgProgress * 2);
+            const gradient = ctx.createRadialGradient(x, y, 0, x, y, glowRadius);
+            gradient.addColorStop(0, `rgba(255, 215, 0, ${0.3 + avgProgress * 0.4})`);
+            gradient.addColorStop(0.5, `rgba(100, 200, 255, ${0.2 + avgProgress * 0.3})`);
+            gradient.addColorStop(1, 'transparent');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(x - glowRadius, y - glowRadius, glowRadius * 2, glowRadius * 2);
+
+            // 符文圆环
+            ctx.strokeStyle = `rgba(255, 215, 0, ${0.4 * pulse + avgProgress * 0.4})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x, y, 60 * (1 - avgProgress * 0.8), 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // 当完全收缩时，绘制中心光点
+            if (avgProgress > 0.9) {
+                const coreGradient = ctx.createRadialGradient(x, y, 0, x, y, 20);
+                coreGradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+                coreGradient.addColorStop(0.3, 'rgba(100, 200, 255, 0.8)');
+                coreGradient.addColorStop(1, 'transparent');
+                ctx.fillStyle = coreGradient;
+                ctx.beginPath();
+                ctx.arc(x, y, 20, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 音效系统 - 使用真实中国乐器音频
+        let audioBuffers = {};
+        
+        function initAudio() {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            // 预加载音频（使用免费的中国风音效）
+            loadAudioSamples();
+        }
+
+        // 加载音频样本
+        async function loadAudioSamples() {
+            // 这里使用 Web Audio API 生成更真实的中国乐器音色
+            // 由于无法直接加载外部音频文件，我们优化合成音色使其更接近真实乐器
+        }
+
+        // 古筝音效 - 优化版
+        function playSkywardSound() {
+            if (!audioContext) return;
+            
+            const now = audioContext.currentTime;
+            
+            // 古筝刮奏 - 五声音阶快速上行
+            const pentatonic = [
+                { freq: 293.66, time: 0 },      // D4
+                { freq: 329.63, time: 0.05 },   // E4
+                { freq: 392.00, time: 0.10 },   // G4
+                { freq: 440.00, time: 0.15 },   // A4
+                { freq: 493.88, time: 0.20 },   // B4
+                { freq: 587.33, time: 0.25 },   // D5
+                { freq: 659.25, time: 0.30 },   // E5
+                { freq: 783.99, time: 0.35 },   // G5
+            ];
+            
+            pentatonic.forEach(note => {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                const filter = audioContext.createBiquadFilter();
+                
+                // 使用三角波模拟古筝音色
+                osc.type = 'triangle';
+                osc.frequency.value = note.freq;
+                
+                // 带通滤波器增强音色
+                filter.type = 'bandpass';
+                filter.frequency.value = note.freq * 2;
+                filter.Q.value = 10;
+                
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioContext.destination);
+                
+                const startTime = now + note.time;
+                
+                // 快速起音，缓慢衰减（模拟拨弦）
+                gain.gain.setValueAtTime(0, startTime);
+                gain.gain.linearRampToValueAtTime(0.15, startTime + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.4);
+                
+                osc.start(startTime);
+                osc.stop(startTime + 0.4);
+            });
+        }
+
+        // 编钟音效 - 优化版
+        function playConvergeSound() {
+            if (!audioContext) return;
+            
+            const now = audioContext.currentTime;
+            
+            // 编钟的特点：低频基音 + 丰富泛音
+            const bellNotes = [
+                { freq: 130.81, harmonics: [1, 2.4, 3.8, 5.2] }, // C3
+                { freq: 164.81, harmonics: [1, 2.4, 3.8, 5.2] }, // E3
+                { freq: 196.00, harmonics: [1, 2.4, 3.8, 5.2] }, // G3
+            ];
+            
+            bellNotes.forEach((note, i) => {
+                note.harmonics.forEach((harmonic, h) => {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    
+                    osc.type = 'sine';
+                    osc.frequency.value = note.freq * harmonic;
+                    
+                    osc.connect(gain);
+                    gain.connect(audioContext.destination);
+                    
+                    const startTime = now + i * 0.15;
+                    const amplitude = 0.12 / (h + 1); // 泛音递减
+                    
+                    gain.gain.setValueAtTime(0, startTime);
+                    gain.gain.linearRampToValueAtTime(amplitude, startTime + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 2.0);
+                    
+                    osc.start(startTime);
+                    osc.stop(startTime + 2.0);
+                });
+            });
+            
+            // 添加金属共鸣声
+            setTimeout(() => {
+                const metalFreqs = [1200, 1800, 2400, 3200];
+                metalFreqs.forEach((freq, i) => {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    const filter = audioContext.createBiquadFilter();
+                    
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    
+                    filter.type = 'bandpass';
+                    filter.frequency.value = freq;
+                    filter.Q.value = 30;
+                    
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioContext.destination);
+                    
+                    const startTime = audioContext.currentTime + i * 0.05;
+                    gain.gain.setValueAtTime(0.06, startTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.8);
+                    
+                    osc.start(startTime);
+                    osc.stop(startTime + 0.8);
+                });
+            }, 300);
+        }
+
+        // 箫声音效 - 优化版
+        function playSummonSound() {
+            if (!audioContext) return;
+            
+            const now = audioContext.currentTime;
+            
+            // 箫的音色：柔和的正弦波 + 少量噪音
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            const filter = audioContext.createBiquadFilter();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(659.25, now); // E5
+            osc.frequency.linearRampToValueAtTime(783.99, now + 0.15); // G5
+            
+            // 低通滤波器模拟箫的柔和音色
+            filter.type = 'lowpass';
+            filter.frequency.value = 2000;
+            filter.Q.value = 1;
+            
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioContext.destination);
+            
+            // 缓慢起音，模拟吹奏
+            gain.gain.setValueAtTime(0, now);
+            gain.gain.linearRampToValueAtTime(0.1, now + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            
+            osc.start(now);
+            osc.stop(now + 0.3);
+            
+            // 添加气息声（轻微噪音）
+            const noise = audioContext.createBufferSource();
+            const noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate * 0.3, audioContext.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < output.length; i++) {
+                output[i] = (Math.random() * 2 - 1) * 0.1 * Math.exp(-i / output.length * 5);
+            }
+            noise.buffer = noiseBuffer;
+            
+            const noiseGain = audioContext.createGain();
+            const noiseFilter = audioContext.createBiquadFilter();
+            
+            noise.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(audioContext.destination);
+            
+            noiseFilter.type = 'bandpass';
+            noiseFilter.frequency.value = 1000;
+            noiseFilter.Q.value = 2;
+            
+            noiseGain.gain.value = 0.02;
+            
+            noise.start(now);
+        }
+
+        // 古琴泛音 - 环境音
+        function playAmbientSound() {
+            if (!audioContext) return;
+            
+            // 古琴的空弦音：低频泛音
+            const osc1 = audioContext.createOscillator();
+            const osc2 = audioContext.createOscillator();
+            const osc3 = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            const filter = audioContext.createBiquadFilter();
+            
+            osc1.type = 'sine';
+            osc1.frequency.value = 110; // A2
+            osc2.type = 'sine';
+            osc2.frequency.value = 165; // E3
+            osc3.type = 'sine';
+            osc3.frequency.value = 220; // A3
+            
+            filter.type = 'lowpass';
+            filter.frequency.value = 400;
+            
+            osc1.connect(filter);
+            osc2.connect(filter);
+            osc3.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioContext.destination);
+            
+            gain.gain.value = 0.015;
+            
+            osc1.start();
+            osc2.start();
+            osc3.start();
+            
+            return { osc1, osc2, osc3, gain };
+        }
+
+        // 动画循环
+        function animate() {
+            frameCount++;
+            
+            drawBackground();
+
+            // 更新粒子
+            particles = particles.filter(p => {
+                p.update();
+                p.draw();
+                return p.life > 0;
+            });
+
+            // 更新飞剑
+            swords.forEach(sword => {
+                sword.update(handX, handY, gestureMode);
+                sword.draw();
+            });
+
+            // 手部光环
+            if (gestureMode === 'converge') {
+                drawHandGlow(handX, handY);
+            }
+
+            // 更新UI
+            document.getElementById('swordCount').textContent = swords.length;
+
+            requestAnimationFrame(animate);
+        }
+
+        // MediaPipe 手势识别
+        function onResults(results) {
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const landmarks = results.multiHandLandmarks[0];
+                
+                // 手掌中心
+                const palm = landmarks[9];
+                handX = canvas.width - (palm.x * canvas.width);
+                handY = palm.y * canvas.height;
+
+                // 计算手指展开度
+                const wrist = landmarks[0];
+                const fingers = [
+                    landmarks[4],  // 拇指
+                    landmarks[8],  // 食指
+                    landmarks[12], // 中指
+                    landmarks[16], // 无名指
+                    landmarks[20]  // 小指
+                ];
+                
+                let totalDist = 0;
+                fingers.forEach(finger => {
+                    const dx = (finger.x - wrist.x) * canvas.width;
+                    const dy = (finger.y - wrist.y) * canvas.height;
+                    totalDist += Math.sqrt(dx * dx + dy * dy);
+                });
+                const avgDist = totalDist / fingers.length;
+
+                // 判断手势 - 只保留握拳和环绕
+                console.log('手指距离:', avgDist.toFixed(2)); // 调试信息
+                
+                if (avgDist < 100) {
+                    // 握拳 - 万剑归宗（收缩成点）
+                    if (lastGestureMode !== 'converge') {
+                        playConvergeSound();
+                    }
+                    gestureMode = 'converge';
+                    document.getElementById('gestureStatus').textContent = '✊ 万剑归宗';
+                    
+                    // 归宗特效
+                    if (frameCount % 5 === 0) {
+                        particles.push(new Particle(handX, handY));
+                    }
+                } else {
+                    // 默认跟随模式
+                    gestureMode = 'follow';
+                    document.getElementById('gestureStatus').textContent = '🤚 御剑跟随';
+                }
+                
+                lastGestureMode = gestureMode;
+            } else {
+                // 未检测到手 - 默认跟随模式
+                gestureMode = 'follow';
+                document.getElementById('gestureStatus').textContent = '❌ 未检测到手';
+            }
+        }
+
+        async function setupCamera() {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { 
+                    width: { ideal: 640 },
+                    height: { ideal: 480 }
+                }
+            });
+            video.srcObject = stream;
+            
+            return new Promise((resolve) => {
+                video.onloadedmetadata = () => {
+                    video.play();
+                    resolve(video);
+                };
+            });
+        }
+
+        async function initializeMediaPipe() {
+            console.log('开始加载 MediaPipe Hands...');
+            
+            // 检查 Hands 是否可用
+            if (typeof Hands === 'undefined') {
+                throw new Error('MediaPipe Hands 库未加载');
+            }
+            
+            hands = new Hands({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+                }
+            });
+
+            hands.setOptions({
+                maxNumHands: 1,
+                modelComplexity: 0, // 使用最快的模型
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.5
+            });
+
+            hands.onResults(onResults);
+
+            console.log('MediaPipe Hands 配置完成');
+
+            // 检查 Camera 是否可用
+            if (typeof Camera === 'undefined') {
+                throw new Error('MediaPipe Camera 工具未加载');
+            }
+
+            camera = new Camera(video, {
+                onFrame: async () => {
+                    await hands.send({ image: video });
+                },
+                width: 640,
+                height: 480
+            });
+
+            console.log('启动摄像头...');
+            await camera.start();
+            console.log('摄像头已启动');
+        }
+
+        // 初始化
+        async function init() {
+            try {
+                console.log('初始化中...');
+                
+                // 初始化音频
+                initAudio();
+                
+                // 先启动动画和飞剑
+                initSwords(90);
+                animate();
+                
+                // 设置一个超时，如果加载太久就跳过
+                const loadTimeout = setTimeout(() => {
+                    console.log('MediaPipe 加载超时，使用鼠标控制模式');
+                    loading.style.display = 'none';
+                    document.getElementById('gestureStatus').textContent = '🖱️ 鼠标模式';
+                    playAmbientSound();
+                }, 10000); // 10秒超时
+                
+                // 尝试加载手势识别
+                try {
+                    await setupCamera();
+                    await initializeMediaPipe();
+                    clearTimeout(loadTimeout);
+                    loading.style.display = 'none';
+                    document.getElementById('gestureStatus').textContent = '✋ 准备就绪';
+                    console.log('初始化完成');
+                    playAmbientSound();
+                } catch (error) {
+                    clearTimeout(loadTimeout);
+                    throw error;
+                }
+            } catch (error) {
+                console.error('初始化错误:', error);
+                loading.innerHTML = `
+                    <div style="color: #ff6b6b;">
+                        ⚠️ 摄像头加载失败<br>
+                        <small>使用鼠标控制</small>
+                    </div>
+                `;
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                }, 2000);
+                document.getElementById('gestureStatus').textContent = '🖱️ 鼠标模式';
+                
+                // 即使失败也播放环境音
+                try {
+                    playAmbientSound();
+                } catch (e) {
+                    console.log('音频初始化失败');
+                }
+            }
+        }
+
+        // 鼠标控制
+        let mousePressed = false;
+        
+        canvas.addEventListener('mousemove', (e) => {
+            handX = e.clientX;
+            handY = e.clientY;
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            mousePressed = true;
+            if (!audioContext) initAudio();
+            
+            if (gestureMode !== 'converge') {
+                playConvergeSound();
+            }
+            gestureMode = 'converge';
+            document.getElementById('gestureStatus').textContent = '🖱️ 万剑归宗';
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            mousePressed = false;
+            gestureMode = 'follow';
+            document.getElementById('gestureStatus').textContent = '🖱️ 御剑跟随';
+        });
+
+        // 窗口调整
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // 启动
+        init();
+    </script>
+</body>
+</html>
